@@ -1,0 +1,44 @@
+// Fill out your copyright notice in the Description page of Project Settings.
+
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Kismet/BlueprintFunctionLibrary.h"
+#include "Kismet/GameplayStatics.h"
+#include "GlobalFunc.generated.h"
+
+/**
+ * 
+ */
+UCLASS()
+class CRPG_API UGlobalFunc : public UBlueprintFunctionLibrary
+{
+	GENERATED_BODY()
+public:	
+	template<typename TargetClass = UGameInstanceSubsystem>
+	static TargetClass* GetSubsystem()
+	{
+		//静态变量，仅第一次会初始化，之后会保留数据，作为缓存
+		static TWeakObjectPtr<TargetClass> CachedSubsystem;
+		
+		if (CachedSubsystem.IsValid())
+		{
+			UE_LOG(LogTemp, Warning, TEXT("此Subsystem有缓存: %s"),*CachedSubsystem->GetClass()->GetName());
+			return CachedSubsystem.Get();
+		}
+		
+		if (!GEngine || !GEngine->GameViewport)
+			return nullptr;
+		
+		const auto World = GEngine->GameViewport->GetWorld();
+		if (World == nullptr)
+			return nullptr;
+		const auto Gameinstance = World->GetGameInstance();
+		if (Gameinstance == nullptr)
+			return nullptr;
+		
+		TargetClass* Subsystem = Gameinstance->GetSubsystem<TargetClass>();	
+		CachedSubsystem = Subsystem;
+		return Subsystem;
+	}
+};
