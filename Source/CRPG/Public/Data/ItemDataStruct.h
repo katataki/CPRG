@@ -56,3 +56,21 @@ struct FItemData: public FTableRowBase
 	{}
 };
 
+//物品包
+USTRUCT(BlueprintType)
+struct FItemPack
+{
+	GENERATED_BODY()
+	UPROPERTY(EditAnywhere,BlueprintReadWrite,Category = "物品包", DisplayName = "ID")
+	int32 ItemID;
+	
+	UPROPERTY(EditAnywhere,BlueprintReadWrite,Category = "物品包", DisplayName = "ID")
+	int32 Num;
+	
+	FItemPack()
+	:ItemID(0)
+	,Num(0)
+	{}
+};
+
+

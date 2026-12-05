@@ -3,7 +3,6 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "IDetailTreeNode.h"
 #include "Item/ItemObject.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "InventorySystem.generated.h"
@@ -64,4 +63,8 @@ public:
 
 	//UFUNCTION(BlueprintCallable,Category="背包系统")
 	UItemObject* CreateItem(const int32 ItemID);
+	
+	//背包里找指定ID对应的某类物品的总数
+	UFUNCTION(BlueprintCallable,Category="背包系统")
+	void DoItemChangedBroadcast() const;
 };

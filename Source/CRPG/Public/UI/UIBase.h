@@ -33,6 +33,7 @@ public:
 protected:
 	//初始化，创建UI时执行一次
 	virtual void NativeOnInitialized() override;
+	virtual void NativeConstruct() override;
 	
 	//绑定委托，创建UI时执行一次
 	virtual void BindDelegates();

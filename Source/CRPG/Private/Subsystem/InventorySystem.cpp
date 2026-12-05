@@ -163,3 +163,11 @@ UItemObject* UInventorySystem::CreateItem(const int32 ItemID)
 	NewItem->Initialize(ItemID,*ItemData);
 	return NewItem;
 }
+
+void UInventorySystem::DoItemChangedBroadcast() const
+{
+	if (OnItemChangedDelegate.IsBound())
+	{
+		OnItemChangedDelegate.Broadcast(0);
+	}
+}

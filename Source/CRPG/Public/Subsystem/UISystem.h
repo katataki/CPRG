@@ -202,4 +202,17 @@ public:
 			}
 		}
 	}
+	
+	UFUNCTION(BlueprintCallable)
+	void ToggleUI(const TSubclassOf<UUIBase> UIClass)
+	{
+		if (UUIBase* UI= GetUI(UIClass); IsValid(UI))
+		{
+			UI->Toggle();
+		}
+		else
+		{
+			LoadUI(UIClass);
+		}
+	}
 };

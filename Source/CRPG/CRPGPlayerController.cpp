@@ -13,6 +13,11 @@
 #include "EnhancedInputSubsystems.h"
 #include "Engine/LocalPlayer.h"
 #include "CRPG.h"
+#include "Function/GlobalFunc.h"
+#include "Subsystem/InventorySystem.h"
+#include "Subsystem/UISystem.h"
+#include "UI/Inventory/InventoryUI.h"
+
 
 ACRPGPlayerController::ACRPGPlayerController()
 {
@@ -52,6 +57,9 @@ void ACRPGPlayerController::SetupInputComponent()
 			EnhancedInputComponent->BindAction(SetDestinationClickAction, ETriggerEvent::Completed, this, &ACRPGPlayerController::OnSetDestinationReleased);
 			EnhancedInputComponent->BindAction(SetDestinationClickAction, ETriggerEvent::Canceled, this, &ACRPGPlayerController::OnSetDestinationReleased);
 
+			EnhancedInputComponent->BindAction(ToggleInventoryAction, ETriggerEvent::Triggered, this, &ACRPGPlayerController::OnInventoryToggled);
+
+			
 			// Setup touch input events
 			EnhancedInputComponent->BindAction(SetDestinationTouchAction, ETriggerEvent::Started, this, &ACRPGPlayerController::OnInputStarted);
 			EnhancedInputComponent->BindAction(SetDestinationTouchAction, ETriggerEvent::Triggered, this, &ACRPGPlayerController::OnTouchTriggered);
@@ -114,6 +122,11 @@ void ACRPGPlayerController::OnTouchReleased()
 {
 	bIsTouch = false;
 	OnSetDestinationReleased();
+}
+
+void ACRPGPlayerController::OnInventoryToggled()
+{
+	UGlobalFunc::GetSubsystem<UUISystem>()->ToggleUI<UInventoryUI>();
 }
 
 void ACRPGPlayerController::UpdateCachedDestination()

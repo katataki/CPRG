@@ -50,6 +50,7 @@ protected:
 	EItemType CurType;
 protected:	
 	virtual void NativeOnInitialized() override;
+	virtual void NativePreConstruct() override;
 	virtual void BindDelegates() override;
 	virtual void UnbindDelegates() override;
 
@@ -62,4 +63,5 @@ public:
 	UFUNCTION()
 	void OnRefreshInventory(int32 ItemID);
 	void AddSlot();
+	void RemoveSlot(UInventorySlot * ItemSlot);
 };

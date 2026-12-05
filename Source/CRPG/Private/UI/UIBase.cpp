@@ -9,6 +9,11 @@
 void UUIBase::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
+}
+
+void UUIBase::NativeConstruct()
+{
+	Super::NativeConstruct();
 	BindDelegates();
 }
 
@@ -27,7 +32,7 @@ void UUIBase::DoLoad()
 	bIsClose = false;
 	bIsShow	= true;
 	SetVisibility(ESlateVisibility::SelfHitTestInvisible);
-	
+	//SetVisibility(ESlateVisibility::Visible);
 	if (CloseTimerHandle.IsValid())
 	{
 		GetWorld()->GetTimerManager().ClearTimer(CloseTimerHandle);

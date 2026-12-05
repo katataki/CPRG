@@ -28,13 +28,15 @@ protected:
 	
 	UPROPERTY()
 	TObjectPtr<UItemObject> Data;
+	UPROPERTY()
+	uint8 Num;
 	
 	UPROPERTY()
 	TObjectPtr<UUIBase> ParentUI;
 	
 public:
 	virtual void RefreshData(UItemObject* InItem);
-	
+	virtual void RefreshData(UItemObject* InItem, uint8 InNum);
 	FORCEINLINE UItemObject* GetData() {return Data.Get();}
 	FORCEINLINE void SetParentUI(UUIBase* InParent){ ParentUI = InParent;}
 	FORCEINLINE UUIBase* GetParentUI(){return ParentUI;}

@@ -7,11 +7,13 @@
 #include "Components/TextBlock.h"
 #include "Item/ItemObject.h"
 
-void UInventorySlot::RefreshData(UItemObject* InItem)
+void UInventorySlot::RefreshData(UItemObject* InItem, uint8 InNum)
 {
 	Data = InItem;
+	Num = InNum;
 	if (!Data)
 	{
+		UE_LOG(LogTemp, Warning, TEXT("空数据"));
 		Icon->SetVisibility(ESlateVisibility::Collapsed);
 		NumText->SetText(FText::FromString(""));
 		NameText->SetText(FText::FromString(""));
@@ -30,4 +32,17 @@ void UInventorySlot::RefreshData(UItemObject* InItem)
 	}
 	
 	NameText->SetText(FText::FromString(Data->GetItemData().Name));
+}
+
+void UInventorySlot::RefreshData(UItemObject* InItem)
+{
+	if (IsValid(InItem))
+	{
+		RefreshData(InItem,InItem->Num);
+	}
+	else
+	{
+		RefreshData(InItem,0);
+	}
+	
 }
