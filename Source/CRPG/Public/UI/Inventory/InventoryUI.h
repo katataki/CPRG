@@ -3,11 +3,13 @@
 #pragma once
 
 #include "CoreMinimal.h"
+
 #include "Components/Button.h"
 #include "UI/UIBase.h"
 #include "Subsystem/InventorySystem.h"
 #include "InventoryUI.generated.h"
 
+class UDropArea;
 class UUniversalToggle;
 class UItemTypeToggle;
 class UWrapBox;
@@ -36,7 +38,9 @@ protected:
 	UPROPERTY(EditDefaultsOnly)
 	TSubclassOf<UInventorySlot> UInventoryItemClass;
 	
-
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UDropArea> DropArea;
+	
 	UPROPERTY(meta = (BindWidget))
 	TObjectPtr<UWrapBox> InventoryPanel;
 	
@@ -64,4 +68,8 @@ public:
 	void OnRefreshInventory(int32 ItemID);
 	void AddSlot();
 	void RemoveSlot(UInventorySlot * ItemSlot);
+
+protected:
+	virtual bool NativeOnDrop(const FGeometry& InGeometry, const FDragDropEvent& InDragDropEvent,
+		UDragDropOperation* InOperation) override;
 };

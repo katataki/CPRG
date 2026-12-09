@@ -26,10 +26,10 @@ void AItemContainer::BeginPlay()
 	//从只存Id和数量的Pack里解析出具体的对象Item，方便接入Inventory系统
 	for (FItemPack Pack : ItemPack)
 	{
-		UItemObject* Item = UGlobalFunc::GetSubsystem<UInventorySystem>()->CreateItem(Pack.ItemID);
+		UItemObject* Item = UGlobalFunc::GetSubsystem<UInventorySystem>()->CreateItem(Pack.ItemID, Pack.Num);
 		if (IsValid(Item))
 		{
-			Item->Num = Pack.Num;
+			
 			ContainedItems.Add(Item);
 		}
 	}
@@ -45,7 +45,7 @@ void AItemContainer::Tick(float DeltaTime)
 void AItemContainer::AddItem(const int32 ItemID, const int32 Num)
 {
 	UItemObject* CurItem = nullptr;
-	for (TObjectPtr<UItemObject> ContainedItem : ContainedItems)
+	for (TObjectPtr<UItemObject>& ContainedItem : ContainedItems)
 	{
 		if (ContainedItem->GetID() == ItemID)
 		{
@@ -56,8 +56,14 @@ void AItemContainer::AddItem(const int32 ItemID, const int32 Num)
 	
 	if (!CurItem)
 	{
+		CurItem = NewObject<UItemObject>(this);
+		CurItem->Initialize(ItemID,Num);
+		ContainedItems.Add(CurItem);
+	}
+	else
+	{
 		CurItem->Num += Num;
-		if (CurItem->Num >= 0)
+		if (CurItem->Num <= 0)
 		{
 			ContainedItems.Remove(CurItem);
 		}
@@ -78,7 +84,7 @@ void AItemContainer::RemoveAll()
 			UGlobalFunc::GetSubsystem<UInventorySystem>()->AddItems(Item->GetID(), Item->Num,false);
 		}
 		ContainedItems.Empty();
-		UGlobalFunc::GetSubsystem<UInventorySystem>()->DoItemChangedBroadcast();
+		UGlobalFunc::GetSubsystem<UInventorySystem>()->BroadcastItemChanged();
 	}
 }
 

@@ -23,7 +23,7 @@ public:
 		
 		if (CachedSubsystem.IsValid())
 		{
-			UE_LOG(LogTemp, Warning, TEXT("此Subsystem有缓存: %s"),*CachedSubsystem->GetClass()->GetName());
+			//UE_LOG(LogTemp, Warning, TEXT("此Subsystem有缓存: %s"),*CachedSubsystem->GetClass()->GetName());
 			return CachedSubsystem.Get();
 		}
 		

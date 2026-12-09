@@ -8,12 +8,15 @@
 #include "Function/GlobalFunc.h"
 #include "Item/ItemContainer.h"
 #include "Subsystem/InventorySystem.h"
-#include "UI/Inventory/InventorySlot.h"
+#include "UI/Inventory/ContainerSlot.h"
+#include "UI/Inventory/DropArea.h"
 #include "UI/Inventory/InventoryUI.h"
+#include "UI/Inventory/ItemDragDropOperation.h"
 
 void UContainerUI::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
+	DropArea->SetParentUI(this);
 	for (uint8 i =0;i < 10; i++)
 	{
 		AddSlot();
@@ -27,7 +30,7 @@ void UContainerUI::BindDelegates()
 	CollectAllBtn->OnClicked.AddDynamic(this,&UContainerUI::CollectAll);
 	CloseBtn->OnClicked.AddDynamic(this,&UContainerUI::DoCloseAction);
 	//容器库存变化时刷新容器UI
-	//UGlobalFunc::GetSubsystem<UInventorySystem>()->OnItemChangedDelegate.AddDynamic(this,&UInventoryUI::OnRefreshInventory);
+	UGlobalFunc::GetSubsystem<UInventorySystem>()->OnItemCollectDelegate.AddDynamic(this,&UContainerUI::CollectItem);
 }
 
 void UContainerUI::UnbindDelegates()
@@ -35,6 +38,7 @@ void UContainerUI::UnbindDelegates()
 	Super::UnbindDelegates();
 	CloseBtn->OnClicked.Clear();
 	CollectAllBtn->OnClicked.Clear();
+	UGlobalFunc::GetSubsystem<UInventorySystem>()->OnItemCollectDelegate.RemoveDynamic(this,&UContainerUI::CollectItem);
 }
 
 void UContainerUI::ShowItems(AItemContainer* Container)
@@ -44,26 +48,27 @@ void UContainerUI::ShowItems(AItemContainer* Container)
 	uint8 Index = 0;
 	for (TObjectPtr<UItemObject> Item : ContainerItems)
 	{
-		if (Item->GetItemData().bIsStackable)
+		if (Item->GetItemData()->bIsStackable)
 		{
-			uint8 MaxStack = Item->GetItemData().MaxStack;
+			uint8 MaxStack = Item->GetItemData()->MaxStack;
 			if (MaxStack <= 0)
 			{
-				UE_LOG(LogTemp, Warning, TEXT("最大堆叠异常，道具包的道具%s的最大堆叠为%d"),*Item->GetItemData().Name,Item->GetItemData().MaxStack);
-				break;
+				UE_LOG(LogTemp, Warning, TEXT("最大堆叠异常，道具包的道具%s的最大堆叠为%d"),*Item->GetItemData()->Name,Item->GetItemData()->MaxStack);
+				continue;
 			}
+			int32 RemainingNum = Item->Num;
 			const uint8 Mod = Item->Num % MaxStack  ;
 			//有余数就再加1个
-			 uint8 SlotNeed = Item->Num / MaxStack + ( Mod != 0 ? 1 : 0);
+			 //uint8 SlotNeed = Item->Num / MaxStack + ( Mod != 0 ? 1 : 0);
 			if (Item->Num <= 0)
 			{
 				UE_LOG(LogTemp, Warning, TEXT("空对象，清除"));
-				break;
+				continue;
 			}
-			for (uint8 i = 0; i < SlotNeed;i++)
+			while (RemainingNum > 0)
 			{
-				const uint8 ShowNum = SlotNeed >MaxStack ? MaxStack : Mod;
-			
+				const uint8 ShowNum = RemainingNum > MaxStack ? MaxStack : Mod;
+				RemainingNum -= ShowNum;
 				if (!SlotItems.IsValidIndex(Index))
 				{
 					AddSlot();
@@ -79,19 +84,31 @@ void UContainerUI::ShowItems(AItemContainer* Container)
 				{
 					AddSlot();
 				}
-				SlotItems[Index++]->RefreshData(Item);
+				SlotItems[Index++]->RefreshData(Item,1);
 			}
 		}
 	}
 	//没用上的槽，清空，到最少10个
-	int32 NeedNum = FMath::Max<int32>(Index,10);
+	int32 NeedNum = FMath::Max<int32>(Index,8);
+	int32 SlotNum = SlotItems.Num();
 	TArray<TObjectPtr<UInventorySlot>> RemoveSlots;
-	for (uint8 i = Index; i < SlotItems.Num(); i++)
+	for (uint8 i = Index; i < FMath::Max<int32>(NeedNum,SlotNum); i++)
 	{
-		SlotItems[i]->RefreshData(nullptr);
+		
 		if (i >= NeedNum)
 		{
 			RemoveSlots.Add(SlotItems[i]);
+		}
+		else
+		{
+			if (SlotItems.IsValidIndex(i))
+			{
+				SlotItems[i]->RefreshData(nullptr);
+			}
+			else
+			{
+				AddSlot();
+			}
 		}
 	}
 	for (TObjectPtr<UInventorySlot> InventorySlot : RemoveSlots)
@@ -115,6 +132,7 @@ void UContainerUI::DoCloseAction()
 
 void UContainerUI::CollectItem(const int32 ItemID, const int32 Num)
 {
+	
 	if (IsValid(ItemContainer))
 	{
 		ItemContainer->AddItem(ItemID,-Num);
@@ -133,7 +151,7 @@ void UContainerUI::CollectAll()
 
 void UContainerUI::AddSlot()
 {
-	const auto ItemSlot = CreateWidget<UInventorySlot>(this,UContainerItemClass);
+	const auto ItemSlot = CreateWidget<UContainerSlot>(this,UContainerItemClass);
 	if (!ItemSlot)
 	{
 		return;
@@ -147,4 +165,20 @@ void UContainerUI::RemoveSlot(UInventorySlot* InSlot)
 {
 	InSlot->RemoveFromParent();
 	SlotItems.Remove(InSlot);
+}
+
+bool UContainerUI::NativeOnDrop(const FGeometry& InGeometry, const FDragDropEvent& InDragDropEvent,
+	UDragDropOperation* InOperation)
+{
+	const auto DragDropOperation = Cast<UItemDragDropOperation>(InOperation);
+	if (IsValid(DragDropOperation))
+	{
+		//托放点是否在DropDrea占据的几何空间上
+		if (DropArea->GetCachedGeometry().IsUnderLocation(InDragDropEvent.GetScreenSpacePosition()))
+		{
+			DropArea->HandleOnDrop(DragDropOperation->InventorySlot);
+			return true;
+		}
+	}
+	return false;
 }

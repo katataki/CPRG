@@ -7,6 +7,7 @@
 #include "UI/UIBase.h"
 #include "GameUI.generated.h"
 
+class UDropArea;
 /**
  * 
  */
@@ -19,13 +20,21 @@ class CRPG_API UGameUI : public UUIBase
 	//meta= (Bindwidget)表示，这个按钮指针对应让UI层级里叫做InventoryBtn的按钮控件
 	UPROPERTY(meta= (Bindwidget))
 	TObjectPtr<UButton> InventoryBtn;
+	UPROPERTY(meta= (Bindwidget))
+	TObjectPtr<UDropArea> DropArea;
 protected:
 	virtual void NativeOnInitialized() override;
 	virtual void BindDelegates() override;
 	virtual void UnbindDelegates() override;
-	
-protected:
+	virtual void NativeConstruct() override;
+
 	//委托绑定可识别UFunction的函数
 	UFUNCTION()
 	void ToggleInventoryUI();
+	UFUNCTION()
+	void OnItemDrop(const bool bIsDragging);
+	
+protected:
+	virtual bool NativeOnDrop(const FGeometry& InGeometry, const FDragDropEvent& InDragDropEvent,
+		UDragDropOperation* InOperation) override;
 };

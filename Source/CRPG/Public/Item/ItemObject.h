@@ -18,18 +18,29 @@ class CRPG_API UItemObject : public UObject
 protected:
 	int32 ID;
 	//物品信息
-	FItemData Data;
+	const FItemData* Data;
 public:
 	int32 Num;
 	
 	UFUNCTION(BlueprintCallable,Category="背包系统")
 	FORCEINLINE int32 GetID() const{return ID;}
-	UFUNCTION(BlueprintCallable,Category="背包系统")
-	FORCEINLINE FItemData GetItemData() const{return Data;}
+	
+	UFUNCTION(BlueprintPure,Category="背包系统")
+	bool GetItemDataBP(FItemData& OutData) const
+	{
+		if (!Data)
+		{
+			return false; // 失败，OutData 保持蓝图默认值（安全的空结构体）
+		}
+		OutData = *Data; // 成功，拷贝数据
+		return true;
+	}
+	
+	FORCEINLINE const FItemData* GetItemData() const{return Data;}
 	
 	bool operator==(const UItemObject* OtherItem) const
 	{
 		return this->GetID() ==OtherItem->GetID();
 	}
-	virtual void Initialize(const int32 InItemID,const FItemData& InItemData);
+	virtual void Initialize(const int32 InItemID,const int32 InNum = 1);
 };

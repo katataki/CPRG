@@ -3,6 +3,7 @@
 
 #include "Subsystem/InventorySystem.h"
 
+#include "Compression/lz4.h"
 #include "Data/ItemDataStruct.h"
 #include "Item/ItemObject.h"
 
@@ -18,7 +19,7 @@ void UInventorySystem::Initialize(FSubsystemCollectionBase& Collection)
 	}
 }
 
-FItemData* UInventorySystem::FindItemDataFromDataTable(const int32 ItemID) const
+const FItemData* UInventorySystem::FindItemDataFromDataTable(const int32 ItemID) const
 {
 	if (IsValid(ItemDataTable))
 	{
@@ -39,7 +40,7 @@ TArray<UItemObject*> UInventorySystem::GetAllItems(EItemType ItemType)
 			for (const auto& Item : KV.Value.Items)
 			{
 				AllItems.Add(Item);
-				UE_LOG(LogTemp, Warning, TEXT("获取道具：%s"),*Item->GetItemData().Name);
+				//UE_LOG(LogTemp, Warning, TEXT("获取道具：%s"),*Item->GetItemData()->Name);
 			}
 		}
 	}
@@ -54,7 +55,6 @@ bool UInventorySystem::AddItems(const int32 ItemID, const int32 Num, const bool 
 		return false;
 	
 	EItemType ItemType = ItemData->ItemType;
-	int32 MaxStack = ItemData->MaxStack;
 	//原来有这个分类栏
 	FTypeItemHolder* Holder = Inventory.Find(ItemType);
 	if (!Holder)
@@ -66,39 +66,36 @@ bool UInventorySystem::AddItems(const int32 ItemID, const int32 Num, const bool 
 	//取引用，不是拿复制
 	auto &Items = Holder->Items;
 	
-	TArray<TObjectPtr<UItemObject>> SameTypeItems;
-	int32 SameTypeItemNum=0;
-	for (TObjectPtr<UItemObject> ItemObject : Items)
+	TObjectPtr<UItemObject> SameTypeItem;
+	
+	for (const auto& ItemObject : Items)
 	{
 		if (ItemObject && ItemObject->GetID() == ItemID)
 		{
-			SameTypeItems.Add(ItemObject);
-			SameTypeItemNum += ItemObject->Num;
+			SameTypeItem = ItemObject;
+			break;
 		}
 	}
-	
-	int32 TotalNum =  SameTypeItemNum + Num;
-	//有，进行堆叠分拆，先清空原来的再重新分配堆叠
-	if (!SameTypeItems.IsEmpty())
+	//找不到，就新增Item
+	if (!IsValid(SameTypeItem))
 	{
-		for (UItemObject* SameTypeItem : SameTypeItems)
+		if (Num <= 0)
+		{
+			//如果数量为非正数，没必要创建新Item
+			return false;
+		}
+		SameTypeItem = CreateItem(ItemID,Num);
+		Items.Add(SameTypeItem);
+	}
+	else
+	{
+		int32 SameTypeItemNum = SameTypeItem->Num + Num;
+		SameTypeItem->Num = SameTypeItemNum;
+		if (SameTypeItemNum <= 0)
 		{
 			Items.Remove(SameTypeItem);
 		}
 	}
-	//根据最大堆叠计算能拆几段堆
-	while (TotalNum > 0)
-	{
-		UItemObject* NewItem = NewObject<UItemObject>(this);
-		NewItem->Initialize(ItemID,*ItemData);
-		
-		int32 AddNum = FMath::Min(TotalNum, MaxStack);
-		NewItem->Num = AddNum;
-		TotalNum -= AddNum;
-		
-		Items.Add(NewItem);
-	}
-	
 	
 	if (bAutoBroadCast)
 	{
@@ -147,8 +144,12 @@ int32 UInventorySystem::GetItemNum(const int32 ItemID) const
 	return TotalNum;
 }
 
-UItemObject* UInventorySystem::CreateItem(const int32 ItemID)
+UItemObject* UInventorySystem::CreateItem(const int32 ItemID,const int32 InNum)
 {
+	if (InNum<=0)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("CreateItem异常，移除道具时，不需要创建新ItemObject!"));
+	}
 	const auto ItemData = FindItemDataFromDataTable(ItemID);
 	if (ItemData == nullptr)
 		return nullptr;
@@ -160,14 +161,43 @@ UItemObject* UInventorySystem::CreateItem(const int32 ItemID)
 		return nullptr;
 	}
 	UItemObject* NewItem = NewObject<UItemObject>(this);
-	NewItem->Initialize(ItemID,*ItemData);
+	NewItem->Initialize(ItemID,InNum);
 	return NewItem;
 }
 
-void UInventorySystem::DoItemChangedBroadcast() const
+void UInventorySystem::CollectItem(const int32 ItemID, const int32 Num)
+{
+	AddItems(ItemID,Num,true);
+	BroadcastItemCollect(ItemID,Num);//这个广播是告诉容器有东西过来
+}
+
+void UInventorySystem::RemoveItem(const int32 ItemID, const int32 Num)
+{
+	AddItems(ItemID,-Num,true);
+}
+
+void UInventorySystem::BroadcastItemChanged() const
 {
 	if (OnItemChangedDelegate.IsBound())
 	{
 		OnItemChangedDelegate.Broadcast(0);
+	}
+}
+
+void UInventorySystem::BroadcastItemCollect(const int32 ItemID, const int32 Num) const
+{
+	if (OnItemCollectDelegate.IsBound())
+	{
+		OnItemCollectDelegate.Broadcast(ItemID,Num);
+	}
+		
+}
+
+
+void UInventorySystem::BroadcastOnDragStatus(const bool bIsDragging) const
+{
+	if (OnDragDelegate.IsBound())
+	{
+		OnDragDelegate.Broadcast(bIsDragging);
 	}
 }

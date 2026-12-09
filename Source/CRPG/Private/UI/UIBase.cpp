@@ -3,6 +3,7 @@
 
 #include "UI/UIBase.h"
 
+#include "EnhancedPlayerInput.h"
 #include "Function/GlobalFunc.h"
 #include "Subsystem/UISystem.h"
 
@@ -39,12 +40,25 @@ void UUIBase::DoLoad()
 		CloseTimerDelegate.Unbind();
 		CloseTimerDelegate = nullptr;
 	}
+	if (bIsUIOnlyMode)
+	{
+		//输入锁UI
+		GetWorld()->GetFirstPlayerController()->SetInputMode(FInputModeUIOnly());
+	}
+	
 }
 
 void UUIBase::DoUnload()
 {
 	//隐藏
 	bIsShow	= false;
+	if (bIsUIOnlyMode)
+	{//输入模式不锁了
+		FInputModeGameAndUI InputMode;
+		InputMode.SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock);
+		InputMode.SetHideCursorDuringCapture(false);
+		GetWorld()->GetFirstPlayerController()->SetInputMode(InputMode);
+	}
 	//TODO:UI数据清理
 }
 

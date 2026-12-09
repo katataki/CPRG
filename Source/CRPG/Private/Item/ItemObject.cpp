@@ -3,9 +3,15 @@
 
 #include "Item/ItemObject.h"
 
-void UItemObject::Initialize(const int32 InItemID, const FItemData& InItemData)
+#include "Function/GlobalFunc.h"
+#include "Subsystem/InventorySystem.h"
+
+
+
+void UItemObject::Initialize(const int32 InItemID, const int32 InNum)
 {
+	const auto InItemData = UGlobalFunc::GetSubsystem<UInventorySystem>()->FindItemDataFromDataTable(InItemID);
 	ID = InItemID;
-	Num = InItemData.MaxStack;
+	Num = InNum;
 	Data = InItemData;
 }

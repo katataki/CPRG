@@ -8,6 +8,8 @@
 #include "Function/GlobalFunc.h"
 #include "UI/Inventory/InventorySlot.h"
 #include "Subsystem/InventorySystem.h"
+#include "UI/Inventory/DropArea.h"
+#include "UI/Inventory/ItemDragDropOperation.h"
 #include "UI/Inventory/ItemTypeToggle.h"
 
 void UInventoryUI::OnToggleSelected(const UUniversalToggle* SelectedToggle)
@@ -32,6 +34,7 @@ void UInventoryUI::OnToggleSelected(const UUniversalToggle* SelectedToggle)
 void UInventoryUI::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
+	DropArea->SetParentUI(this);
 	//绑定页面切换
 	
 }
@@ -39,6 +42,7 @@ void UInventoryUI::NativeOnInitialized()
 void UInventoryUI::NativePreConstruct()
 {
 	Super::NativePreConstruct();
+	
 	//清空标签选项原有子项
 	ItemTypePanel->ClearChildren();
 	
@@ -104,34 +108,80 @@ void UInventoryUI::DoUnload()
 void UInventoryUI::RefreshData()
 {
 	auto Items = UGlobalFunc::GetSubsystem<UInventorySystem>()->GetAllItems(CurType);
-	const int32 SlotNum = SlotItems.Num();
-	const int32 ItemNum = Items.Num();
 	//更新UI,比要显示的对象多就新建，少就删除多余的
-	int32 ShowNum = FMath::Max(ItemNum,20);
-	const int32 Delta = SlotNum - ItemNum;
-
-	//有多余槽UI，删去
-	for (int i = 0; i < Delta; ++i)
-	{
-		//原来的末尾是SlotNum-1,从这开始多了Delta个槽位
-		RemoveSlot(SlotItems[SlotNum-1-i]);
-	}
 	
-	for (int i = 0; i < ShowNum; ++i)
+	uint8 Index = 0;
+	for (TObjectPtr<UItemObject> Item : Items)
 	{
-		if (!SlotItems.IsValidIndex(i))
+		if (Item->GetItemData()->bIsStackable)
 		{
-			//缺插槽，就新建
-			AddSlot();
-		}
-		if (Items.IsValidIndex(i))
-		{
-			SlotItems[i]->RefreshData(Items[i]);
+			uint8 MaxStack = Item->GetItemData()->MaxStack;
+			if (MaxStack <= 0)
+			{
+				UE_LOG(LogTemp, Warning, TEXT("最大堆叠异常，背包的道具%s的最大堆叠为%d"),*Item->GetItemData()->Name,Item->GetItemData()->MaxStack);
+				continue;
+			}
+			int32 RemainingNum = Item->Num;
+			const uint8 Mod = RemainingNum % MaxStack  ;
+			//有余数就再加1个
+			//uint8 SlotNeed = RemainingNum / MaxStack + ( Mod != 0 ? 1 : 0);
+			if (RemainingNum <= 0)
+			{
+				UE_LOG(LogTemp, Warning, TEXT("空对象，清除"));
+				continue;
+			}
+			//增加当前数据同ID物品槽位UI
+			while (RemainingNum > 0)
+			{
+				const uint8 ShowNum = RemainingNum > MaxStack ? MaxStack : Mod;
+				RemainingNum -= ShowNum;
+				if (!SlotItems.IsValidIndex(Index))
+				{
+					AddSlot();
+				}
+				SlotItems[Index++]->RefreshData(Item,ShowNum);
+			}
 		}
 		else
 		{
-			SlotItems[i]->RefreshData(nullptr);
+			//不可堆叠就是有一个加一个槽
+			for (uint8 i = 0; i<Item->Num; i++)
+			{
+				if (!SlotItems.IsValidIndex(Index))
+				{
+					AddSlot();
+				}
+				SlotItems[Index++]->RefreshData(Item,1);
+			}
 		}
+	}
+	//UE_LOG(LogTemp, Warning, TEXT("当前槽数：%d"),Index);
+	//没用上的槽，清空，到最少20个
+	int32 NeedNum = FMath::Max<int32>(Index,20);
+	int32 SlotNum = SlotItems.Num();
+	TArray<TObjectPtr<UInventorySlot>> RemoveSlots;
+	for (uint8 i = Index; i < FMath::Max<int32>(NeedNum,SlotNum); i++)
+	{
+		
+		if (i >= NeedNum)
+		{
+			RemoveSlots.Add(SlotItems[i]);
+		}
+		else
+		{
+			if (SlotItems.IsValidIndex(i))
+			{
+				SlotItems[i]->RefreshData(nullptr);
+			}
+			else
+			{
+				AddSlot();
+			}
+		}
+	}
+	for (TObjectPtr<UInventorySlot> InventorySlot : RemoveSlots)
+	{
+		RemoveSlot(InventorySlot);
 	}
 }
 
@@ -145,7 +195,7 @@ void UInventoryUI::AddSlot()
 {
 	const auto ItemSlot = CreateWidget<UInventorySlot>(this,UInventoryItemClass);
 	InventoryPanel->AddChild(ItemSlot);
-	UE_LOG(LogTemp, Warning, TEXT("当前槽位数 %d"),InventoryPanel->GetChildrenCount());
+	//UE_LOG(LogTemp, Warning, TEXT("当前槽位数 %d"),InventoryPanel->GetChildrenCount());
 	ItemSlot->RefreshData(nullptr);
 	ItemSlot->SetParentUI(this);
 	SlotItems.Add(ItemSlot); 
@@ -155,4 +205,20 @@ void UInventoryUI::RemoveSlot(UInventorySlot * ItemSlot)
 {
 	ItemSlot->RemoveFromParent();
 	SlotItems.Remove(ItemSlot); 
+}
+
+bool UInventoryUI::NativeOnDrop(const FGeometry& InGeometry, const FDragDropEvent& InDragDropEvent,
+	UDragDropOperation* InOperation)
+{
+	const auto DragDropOperation = Cast<UItemDragDropOperation>(InOperation);
+	if (IsValid(DragDropOperation))
+	{
+		//托放点是否在DropDrea占据的几何空间上
+		if (DropArea->GetCachedGeometry().IsUnderLocation(InDragDropEvent.GetScreenSpacePosition()))
+		{
+			DropArea->HandleOnDrop(DragDropOperation->InventorySlot);
+			return true;
+		}
+	}
+	return false;
 }

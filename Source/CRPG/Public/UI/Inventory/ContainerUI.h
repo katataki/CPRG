@@ -7,6 +7,8 @@
 #include "UI/UIBase.h"
 #include "ContainerUI.generated.h"
 
+class UDropArea;
+class UContainerSlot;
 class UButton;
 class AItemContainer;
 class UWrapBox;
@@ -23,7 +25,10 @@ private:
 	GENERATED_BODY()
 
 	UPROPERTY(EditDefaultsOnly)
-	TSubclassOf<UInventorySlot> UContainerItemClass;
+	TSubclassOf<UContainerSlot> UContainerItemClass;
+	
+	UPROPERTY(meta = (BindWidget))
+	TObjectPtr<UDropArea> DropArea;
 	
 	//父级面板
 	UPROPERTY(meta = (BindWidget))
@@ -56,7 +61,7 @@ public:
 	virtual void DoCloseAction() override;
 	
 protected:
-	
+	//从容器到背包
 	UFUNCTION()
 	void CollectItem(const int32 ItemID,const int32 Num);
 	
@@ -65,4 +70,8 @@ protected:
 private:
 	void AddSlot();
 	void RemoveSlot(UInventorySlot *InSlot);
+
+protected:
+	virtual bool NativeOnDrop(const FGeometry& InGeometry, const FDragDropEvent& InDragDropEvent,
+		UDragDropOperation* InOperation) override;
 };

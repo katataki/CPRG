@@ -19,6 +19,7 @@ protected:
 	//正在显示
 	bool bIsShow;
 	
+	
 	//关闭到销毁的定时器的回调委托
 	FTimerDelegate CloseTimerDelegate;
 	//关闭到销毁的定时器的句柄
@@ -29,7 +30,9 @@ public:
 	
 	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category="配置", DisplayName = "排序")
 	int32 ZOrder = 0;
-
+	//聚焦到UI
+	UPROPERTY(EditDefaultsOnly, BlueprintReadWrite, Category="配置", DisplayName = "是否仅UI模式操纵模式")
+	bool bIsUIOnlyMode;
 protected:
 	//初始化，创建UI时执行一次
 	virtual void NativeOnInitialized() override;
