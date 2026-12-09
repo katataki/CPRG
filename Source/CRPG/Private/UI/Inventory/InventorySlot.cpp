@@ -142,7 +142,7 @@ void UInventorySlot::SetIconDragStatus(bool bIsStatus) const
 	}
 	else
 	{
-		Icon->SetBrushTintColor(FLinearColor::Black);
+		Icon->SetBrushTintColor(FLinearColor::Gray);
 	}
 	UGlobalFunc::GetSubsystem<UInventorySystem>()->BroadcastOnDragStatus(bIsStatus);
 }
