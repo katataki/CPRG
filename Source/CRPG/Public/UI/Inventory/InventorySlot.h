@@ -67,7 +67,7 @@ public:
 public:
 	virtual void RefreshData(UItemObject* InItem);
 	virtual void RefreshData(UItemObject* InItem, uint8 InNum);
-	FORCEINLINE UItemObject* GetData() {return Data.Get();}
+	FORCEINLINE UItemObject* GetData()const {return Data.Get();}
 	FORCEINLINE uint8 GetNum()const {return Num;}
 	FORCEINLINE void SetParentUI(UUIBase* InParent){ ParentUI = InParent;}
 	FORCEINLINE UUIBase* GetParentUI(){return ParentUI;}

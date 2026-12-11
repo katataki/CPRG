@@ -48,12 +48,12 @@ void UContainerUI::ShowItems(AItemContainer* Container)
 	uint8 Index = 0;
 	for (TObjectPtr<UItemObject> Item : ContainerItems)
 	{
-		if (Item->GetItemData()->bIsStackable)
+		if (Item->GetItemData().bIsStackable)
 		{
-			uint8 MaxStack = Item->GetItemData()->MaxStack;
+			uint8 MaxStack = Item->GetItemData().MaxStack;
 			if (MaxStack <= 0)
 			{
-				UE_LOG(LogTemp, Warning, TEXT("最大堆叠异常，道具包的道具%s的最大堆叠为%d"),*Item->GetItemData()->Name,Item->GetItemData()->MaxStack);
+				UE_LOG(LogTemp, Warning, TEXT("最大堆叠异常，道具包的道具%s的最大堆叠为%d"),*Item->GetInfoData().Name,Item->GetItemData().MaxStack);
 				continue;
 			}
 			int32 RemainingNum = Item->Num;
@@ -67,7 +67,7 @@ void UContainerUI::ShowItems(AItemContainer* Container)
 			}
 			while (RemainingNum > 0)
 			{
-				const uint8 ShowNum = RemainingNum > MaxStack ? MaxStack : Mod;
+				const uint8 ShowNum = RemainingNum >= MaxStack ? MaxStack : Mod;
 				RemainingNum -= ShowNum;
 				if (!SlotItems.IsValidIndex(Index))
 				{

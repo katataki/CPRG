@@ -15,8 +15,80 @@
 
 namespace cfg {
 
+namespace Item { 
+    /// <summary>
+    /// 物品品质
+    /// </summary>
+    enum class ItemQuality
+    {
+        /// <summary>
+        /// 劣质
+        /// </summary>
+        Poor = 0,
+        /// <summary>
+        /// 普通
+        /// </summary>
+        Common = 1,
+        /// <summary>
+        /// 优良
+        /// </summary>
+        Good = 2,
+        /// <summary>
+        /// 史诗
+        /// </summary>
+        Epic = 3,
+        /// <summary>
+        /// 传说
+        /// </summary>
+        Legendary = 4,
+    };
+
+} 
+
+
+namespace Item { 
+    /// <summary>
+    /// 物品类型
+    /// </summary>
+    enum class ItemType
+    {
+        /// <summary>
+        /// 消耗品
+        /// </summary>
+        Consumable = 1,
+        /// <summary>
+        /// 武器
+        /// </summary>
+        Weapon = 2,
+        /// <summary>
+        /// 护甲
+        /// </summary>
+        Armor = 3,
+        /// <summary>
+        /// 道具
+        /// </summary>
+        Prop = 4,
+        /// <summary>
+        /// 收集品
+        /// </summary>
+        Collectable = 5,
+        /// <summary>
+        /// 任务道具
+        /// </summary>
+        Quest = 6,
+        /// <summary>
+        /// 杂物
+        /// </summary>
+        Mundane = 7,
+    };
+
+} 
+
 
 namespace demo { struct item; }
+namespace Item { struct ItemData; }
+namespace Item { struct ItemTable; }
+namespace Uni { struct BasicInfo; }
  struct vector2; 
  struct vector3; 
  struct vector4; 
@@ -49,6 +121,112 @@ struct item : public luban::CfgBean
     ::luban::int32 count;
 
     static constexpr int __ID__ = 750578750;
+
+    int getTypeId() const override { return __ID__; }
+};
+
+}
+
+namespace Item {
+
+struct ItemData : public luban::CfgBean 
+{
+    static bool deserializeItemData(::luban::ByteBuf& _buf, ::luban::SharedPtr<ItemData>& _out);
+
+    virtual ~ItemData() {}
+
+    bool deserialize(::luban::ByteBuf& _buf);
+
+    /**
+     * 类型
+     */
+    Item::ItemType type;
+    /**
+     * 品质
+     */
+    Item::ItemQuality quality;
+    /**
+     * 重量
+     */
+    ::luban::float32 weight;
+    /**
+     * 买入价
+     */
+    ::luban::float32 buy;
+    /**
+     * 卖出价
+     */
+    ::luban::float32 sell;
+    /**
+     * 是否堆叠
+     */
+    bool stackable;
+    /**
+     * 最大堆叠数
+     */
+    ::luban::int32 maxStack;
+
+    static constexpr int __ID__ = 799665624;
+
+    int getTypeId() const override { return __ID__; }
+};
+
+}
+
+namespace Item {
+
+struct ItemTable : public luban::CfgBean 
+{
+    static bool deserializeItemTable(::luban::ByteBuf& _buf, ::luban::SharedPtr<ItemTable>& _out);
+
+    virtual ~ItemTable() {}
+
+    bool deserialize(::luban::ByteBuf& _buf);
+
+    /**
+     * id
+     */
+    ::luban::int32 id;
+    /**
+     * 名称
+     */
+    ::luban::SharedPtr<Uni::BasicInfo> baiscinfo;
+    /**
+     * 类型
+     */
+    ::luban::SharedPtr<Item::ItemData> itemData;
+
+    static constexpr int __ID__ = -965409952;
+
+    int getTypeId() const override { return __ID__; }
+};
+
+}
+
+namespace Uni {
+
+struct BasicInfo : public luban::CfgBean 
+{
+    static bool deserializeBasicInfo(::luban::ByteBuf& _buf, ::luban::SharedPtr<BasicInfo>& _out);
+
+    virtual ~BasicInfo() {}
+
+    bool deserialize(::luban::ByteBuf& _buf);
+
+    /**
+     * 名称
+     */
+    ::luban::String name;
+    /**
+     * 描述
+     */
+    ::luban::String des;
+    /**
+     * 图标
+     */
+    ::luban::String icon;
+
+    static constexpr int __ID__ = -1996758466;
 
     int getTypeId() const override { return __ID__; }
 };
@@ -118,6 +296,49 @@ struct vector4 : public luban::CfgBean
 
 
 
+namespace Item {
+
+
+class CRPGItem
+{
+    private:
+    ::luban::HashMap<::luban::int32, ::luban::SharedPtr<Item::ItemTable>> _dataMap;
+    ::luban::Vector<::luban::SharedPtr<Item::ItemTable>> _dataList;
+    
+    public:
+    bool load(::luban::ByteBuf& _buf)
+    {        
+        int n;
+        if (!_buf.readSize(n)) return false;
+        for(; n > 0 ; --n)
+        {
+            ::luban::SharedPtr<Item::ItemTable> _v;
+            if(!Item::ItemTable::deserializeItemTable(_buf, _v)) return false;
+            _dataList.push_back(_v);
+            _dataMap[_v->id] = _v;
+        }
+        return true;
+    }
+
+    const ::luban::HashMap<::luban::int32, ::luban::SharedPtr<Item::ItemTable>>& getDataMap() const { return _dataMap; }
+    const ::luban::Vector<::luban::SharedPtr<Item::ItemTable>>& getDataList() const { return _dataList; }
+
+    Item::ItemTable* getRaw(::luban::int32 key)
+    { 
+        auto it = _dataMap.find(key);
+        return it != _dataMap.end() ? it->second.get() : nullptr;
+    }
+
+    ::luban::SharedPtr<Item::ItemTable> get(::luban::int32 key)
+    { 
+        auto it = _dataMap.find(key);
+        return it != _dataMap.end() ? it->second : nullptr;
+    }
+
+};
+
+}
+
 namespace demo {
 
 
@@ -164,11 +385,15 @@ class Tbitem
 class Tables
 {
     public:
+     Item::CRPGItem CRPGItem;
      demo::Tbitem Tbitem;
 
     bool load(::luban::Loader<::luban::ByteBuf> loader)
     {
         ::luban::ByteBuf buf;
+        buf.clear();
+        if (!loader(buf, "item_crpgitem")) return false;
+        if (!CRPGItem.load(buf)) return false;
         buf.clear();
         if (!loader(buf, "demo_tbitem")) return false;
         if (!Tbitem.load(buf)) return false;

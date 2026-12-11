@@ -113,12 +113,12 @@ void UInventoryUI::RefreshData()
 	uint8 Index = 0;
 	for (TObjectPtr<UItemObject> Item : Items)
 	{
-		if (Item->GetItemData()->bIsStackable)
+		if (Item->GetItemData().bIsStackable)
 		{
-			uint8 MaxStack = Item->GetItemData()->MaxStack;
+			uint8 MaxStack = Item->GetItemData().MaxStack;
 			if (MaxStack <= 0)
 			{
-				UE_LOG(LogTemp, Warning, TEXT("最大堆叠异常，背包的道具%s的最大堆叠为%d"),*Item->GetItemData()->Name,Item->GetItemData()->MaxStack);
+				UE_LOG(LogTemp, Warning, TEXT("最大堆叠异常，背包的道具%s的最大堆叠为%d"),*Item->GetInfoData().Name,Item->GetItemData().MaxStack);
 				continue;
 			}
 			int32 RemainingNum = Item->Num;
@@ -133,7 +133,7 @@ void UInventoryUI::RefreshData()
 			//增加当前数据同ID物品槽位UI
 			while (RemainingNum > 0)
 			{
-				const uint8 ShowNum = RemainingNum > MaxStack ? MaxStack : Mod;
+				const uint8 ShowNum = RemainingNum >= MaxStack ? MaxStack : Mod;
 				RemainingNum -= ShowNum;
 				if (!SlotItems.IsValidIndex(Index))
 				{

@@ -24,7 +24,7 @@ public class CRPG : ModuleRules
 			"SlateCore"
 		});
 
-		PrivateDependencyModuleNames.AddRange(new string[] { });
+		PrivateDependencyModuleNames.AddRange(new string[] { "Asio" });
 
 		PublicIncludePaths.AddRange(new string[] {
 			"CRPG",

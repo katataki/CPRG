@@ -36,8 +36,10 @@ protected:
 public:
 	virtual void Initialize(FSubsystemCollectionBase& Collection) override;
 		
-	//在数据表里查找对应物品信息
-	const FItemData* FindItemDataFromDataTable(const int32 ItemID)const;
+	// //在数据表里查找对应物品信息
+	// const FItemData FindItemDataFromDataTable(const int32 ItemID);
+	
+	EItemType GetItemType(const int32 ItemID)const;
 	
 	UPROPERTY(BlueprintAssignable)
 	FItemChangeSignature OnItemChangedDelegate;

@@ -41,19 +41,19 @@ void UDropArea::HandleOnDrop(UInventorySlot* DropItem) const
 		//拖到容器(存储)
 		if (ParentUI->IsA<UContainerUI>())
 		{
-			UE_LOG(LogTemp, Warning, TEXT("背包->容器：%d个%s"),DropItem->GetNum(),*DropItem->GetData()->GetItemData()->Name);
+			UE_LOG(LogTemp, Warning, TEXT("背包->容器：%d个%s"),DropItem->GetNum(),*DropItem->GetData()->GetInfoData().Name);
 			DropItem->DoStore();
 		}
 		//拖到背包
 		else if (ParentUI->IsA<UInventoryUI>() )
 		{
-			UE_LOG(LogTemp, Warning, TEXT("容器->背包：%d个%s"),DropItem->GetNum(),*DropItem->GetData()->GetItemData()->Name);
+			UE_LOG(LogTemp, Warning, TEXT("容器->背包：%d个%s"),DropItem->GetNum(),*DropItem->GetData()->GetInfoData().Name);
 			DropItem->DoAcquire();
 		}
 		//拖到游戏主界面（丢弃）
 		else if (ParentUI->IsA<UGameUI>() )
 		{
-			UE_LOG(LogTemp, Warning, TEXT("丢弃：%d个%s"),DropItem->GetNum(),*DropItem->GetData()->GetItemData()->Name);
+			UE_LOG(LogTemp, Warning, TEXT("丢弃：%d个%s"),DropItem->GetNum(),*DropItem->GetData()->GetInfoData().Name);
 			DropItem->DoDiscard();
 		}
 	}

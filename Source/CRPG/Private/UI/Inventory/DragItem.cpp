@@ -4,6 +4,7 @@
 #include "UI/Inventory/DragItem.h"
 
 #include "Components/Image.h"
+#include "Function/GlobalFunc.h"
 #include "Item/ItemObject.h"
 
 void UDragItem::SetContent(const UItemObject* Item)
@@ -12,5 +13,12 @@ void UDragItem::SetContent(const UItemObject* Item)
 	{
 		return;
 	}
-	Icon->SetBrushFromTexture(Item->GetItemData()->Icon);
+	
+	const auto IconResource =  UGlobalFunc::GetCachedIcon(Item->GetInfoData().Icon);;
+	if (IconResource)
+	{
+		Icon->SetBrushFromTexture(IconResource);
+		Icon->SetVisibility(ESlateVisibility::Visible);
+	}
+	
 }

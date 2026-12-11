@@ -3,30 +3,35 @@
 
 #include "Subsystem/InventorySystem.h"
 
-#include "Compression/lz4.h"
 #include "Data/ItemDataStruct.h"
+#include "Function/GlobalFunc.h"
 #include "Item/ItemObject.h"
+#include "Subsystem/DataSystem.h"
 
 void UInventorySystem::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);
 	
-	ItemDataTable = LoadObject<UDataTable>(nullptr,TEXT("/Game/Data/ItemDataTable"));
-	
-	if (IsValid(ItemDataTable))
-	{
-		UE_LOG(LogTemp, Warning, TEXT("物品配置表加载成功！"));
-	}
+	//跳过加载数据表，通过Luban加载数据
+	// ItemDataTable = LoadObject<UDataTable>(nullptr,TEXT("/Game/Data/ItemDataTable"));
+	//
+	// if (IsValid(ItemDataTable))
+	// {
+	// 	UE_LOG(LogTemp, Warning, TEXT("物品配置表加载成功！"));
+	// }
 }
 
-const FItemData* UInventorySystem::FindItemDataFromDataTable(const int32 ItemID) const
+
+
+
+EItemType UInventorySystem::GetItemType(const int32 ItemID) const
 {
-	if (IsValid(ItemDataTable))
+	const auto ItemTable = UGlobalFunc::GetSubsystem<UDataSystem>()->GetTbItemData(ItemID);
+	if (ItemTable)
 	{
-		FItemData* ItemData = ItemDataTable->FindRow<FItemData>(FName(FString::FromInt(ItemID)),TEXT(""));
-		return ItemData;
+		return static_cast<EItemType>(ItemTable->itemData->type);
 	}
-	return nullptr;
+	return EItemType::All;
 }
 
 TArray<UItemObject*> UInventorySystem::GetAllItems(EItemType ItemType)
@@ -50,11 +55,14 @@ TArray<UItemObject*> UInventorySystem::GetAllItems(EItemType ItemType)
 
 bool UInventorySystem::AddItems(const int32 ItemID, const int32 Num, const bool bAutoBroadCast)
 {
-	const auto ItemData = FindItemDataFromDataTable(ItemID);
-	if (ItemData == nullptr)
-		return false;
 	
-	EItemType ItemType = ItemData->ItemType;
+	
+	EItemType ItemType = GetItemType(ItemID);
+	if (ItemType == EItemType::All)
+	{
+		UE_LOG(LogTemp, Warning, TEXT("新增物品类型异常为ALL,物品ID为%d"),ItemID);
+		return false;
+	}
 	//原来有这个分类栏
 	FTypeItemHolder* Holder = Inventory.Find(ItemType);
 	if (!Holder)
@@ -111,11 +119,8 @@ bool UInventorySystem::AddItems(const int32 ItemID, const int32 Num, const bool 
 TArray<UItemObject*> UInventorySystem::GetItems(const int32 ItemID) const
 {
 	TArray<UItemObject*> SameTypeItems;
-	const auto ItemData = FindItemDataFromDataTable(ItemID);
-	if (ItemData == nullptr)
-		return SameTypeItems;
 	
-	EItemType ItemType = ItemData->ItemType;
+	EItemType ItemType = GetItemType(ItemID);
 	if (!Inventory.Contains(ItemType))
 	{
 		return SameTypeItems;
@@ -150,11 +155,7 @@ UItemObject* UInventorySystem::CreateItem(const int32 ItemID,const int32 InNum)
 	{
 		UE_LOG(LogTemp, Warning, TEXT("CreateItem异常，移除道具时，不需要创建新ItemObject!"));
 	}
-	const auto ItemData = FindItemDataFromDataTable(ItemID);
-	if (ItemData == nullptr)
-		return nullptr;
-	
-	const EItemType ItemType = ItemData->ItemType;
+	const EItemType ItemType = GetItemType(ItemID);
 	if (ItemType == EItemType::All)
 	{
 		UE_LOG(LogTemp, Warning, TEXT("物品类型异常！ItemID:%d"),ItemID);

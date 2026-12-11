@@ -3,7 +3,7 @@
 
 #include "UI/Inventory/InventorySlot.h"
 
-#include "IDetailTreeNode.h"
+
 #include "Components/Image.h"
 #include "Components/TextBlock.h"
 #include "Function/GlobalFunc.h"
@@ -25,10 +25,15 @@ void UInventorySlot::RefreshData(UItemObject* InItem, uint8 InNum)
 		NameText->SetText(FText::FromString(""));
 		return;
 	}
-	//UE_LOG(LogTemp, Warning, TEXT("数据变更：%s"),*Data->GetItemData()->Name);
-	Icon->SetBrushFromTexture(Data->GetItemData()->Icon);
-	Icon->SetVisibility(ESlateVisibility::Visible);
-	if (Data->GetItemData()->bIsStackable)
+	//UE_LOG(LogTemp, Warning, TEXT("数据变更：%s"),*Data->GetInfoData().Name);
+	 const auto IconResource = UGlobalFunc::GetCachedIcon(Data->GetInfoData().Icon);
+	 if (IconResource)
+	 {
+	 	Icon->SetBrushFromTexture(IconResource);
+	 	Icon->SetVisibility(ESlateVisibility::Visible);
+	 }
+	
+	if (Data->GetItemData().bIsStackable)
 	{
 		NumText->SetText(FText::AsNumber(Num));
 	}
@@ -37,7 +42,7 @@ void UInventorySlot::RefreshData(UItemObject* InItem, uint8 InNum)
 		NumText->SetText(FText::FromString(""));
 	}
 	
-	NameText->SetText(FText::FromString(Data->GetItemData()->Name));
+	NameText->SetText(FText::FromString(Data->GetInfoData().Name));
 	SetIconDragStatus(false);
 }
 
