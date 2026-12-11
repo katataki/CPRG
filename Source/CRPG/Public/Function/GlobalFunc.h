@@ -41,4 +41,21 @@ public:
 		CachedSubsystem = Subsystem;
 		return Subsystem;
 	}
+	
+	//获取缓存图标
+	static UTexture2D* GetCachedIcon(const FString& IconName)
+	{
+		static TMap<FString, UTexture2D*> CachedIcons;
+		if (!CachedIcons.Contains(IconName))
+		{	
+			const auto IconResourse = LoadObject<UTexture2D>(nullptr,*IconName);
+			if (IsValid(IconResourse))
+			{
+				CachedIcons[IconName] = IconResourse;
+				return IconResourse;
+			}
+				return nullptr;
+		}
+		return CachedIcons[IconName];
+	}
 };
