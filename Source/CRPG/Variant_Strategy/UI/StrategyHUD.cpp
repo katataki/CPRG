@@ -70,7 +70,7 @@ void AStrategyHUD::DrawHUD()
 				{
 					// draw a selection string near the unit
 					const FString SelectionString = "Selected";
-					DrawText(SelectionString, FColor::White, ScreenCoords.X - 25.0f, ScreenCoords.Y + 25.0f, nullptr, 1.5f);
+					DrawText(SelectionString, FColor::White, ScreenCoords.X - 25.0f, ScreenCoords.Y + 25.0f, nullptr, 1.5f,false);
 				}
 			}
 			

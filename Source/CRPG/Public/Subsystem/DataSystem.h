@@ -4,7 +4,6 @@
 
 #include "CoreMinimal.h"
 #include "Subsystems/GameInstanceSubsystem.h"
-#include "Luban/CfgBean.h"
 #include "Luban/Generated/schema.h"
 #include "DataSystem.generated.h"
 
