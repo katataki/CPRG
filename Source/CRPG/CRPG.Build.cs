@@ -25,7 +25,8 @@ public class CRPG : ModuleRules
 		});
 
 		PrivateDependencyModuleNames.AddRange(new string[] { "Asio" });
-
+		PrivateDefinitions.Add("WIN32_LEAN_AND_MEAN");
+		PrivateDefinitions.Add("NOMINMAX");
 		PublicIncludePaths.AddRange(new string[] {
 			"CRPG",
 			"CRPG/Variant_Strategy",

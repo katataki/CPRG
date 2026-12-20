@@ -3,8 +3,6 @@
 
 #include "Subsystem/DataSystem.h"
 
-#include "asio/detail/socket_ops.hpp"
-
 void UDataSystem::Initialize(FSubsystemCollectionBase& Collection)
 {
 	Super::Initialize(Collection);

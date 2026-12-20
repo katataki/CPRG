@@ -28,3 +28,15 @@ enum class EItemQuality:uint8
 	Legendary  UMETA(DisplayName = "传说"),
 };
 
+//游戏状态
+UENUM(BlueprintType)
+enum class EGameStateType: uint8
+{
+	Normal			UMETA(DisplayName = "常规"),
+	Scenario		UMETA(DisplayName = "剧情"),
+	
+	BattlePrepare	UMETA(DisplayName = "战斗准备"),
+	PlayerBattle	UMETA(DisplayName = "玩家行动"),
+	AIBattle		UMETA(DisplayName = "AI行动"),
+	BattleEnd		UMETA(DisplayName = "战斗结束")
+};

@@ -31,7 +31,7 @@ void UUIBase::DoLoad()
 {
 	//显示
 	bIsClose = false;
-	bIsShow	= true;
+
 	SetVisibility(ESlateVisibility::SelfHitTestInvisible);
 	//SetVisibility(ESlateVisibility::Visible);
 	if (CloseTimerHandle.IsValid())
@@ -51,7 +51,6 @@ void UUIBase::DoLoad()
 void UUIBase::DoUnload()
 {
 	//隐藏
-	bIsShow	= false;
 	if (bIsUIOnlyMode)
 	{//输入模式不锁了
 		FInputModeGameAndUI InputMode;

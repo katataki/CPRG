@@ -17,10 +17,12 @@ void UDropArea::NativeOnInitialized()
 	{
 		System->OnDragDelegate.AddUObject(this,&UDropArea::OnItemDrop);
 	}
+	SetVisibility(ESlateVisibility::Hidden);
 }
 
 void UDropArea::OnItemDrop(const bool bIsDragging)
 {
+	UE_LOG(LogTemp, Warning, TEXT("切换DeopArea :%d"),bIsDragging);
 	SetVisibility(bIsDragging ? ESlateVisibility::Visible : ESlateVisibility::Hidden);
 }
 

@@ -14,8 +14,9 @@ class UUISystem;
 void UGameUI::NativeOnInitialized()
 {
 	Super::NativeOnInitialized();
-	
-	//DropArea->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+	DropArea->SetParentUI(this);
+	DropArea->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+	StartBtn->SetVisibility(ESlateVisibility::Collapsed);
 }
 void UGameUI::NativeConstruct()
 {
@@ -29,14 +30,17 @@ void UGameUI::BindDelegates()
 {
 	Super::BindDelegates();
 	InventoryBtn->OnClicked.AddDynamic(this,&UGameUI::ToggleInventoryUI);
+	StartBtn->OnClicked.AddDynamic(this,&UGameUI::BattleStart);
 	//UE_LOG(LogTemp, Warning, TEXT("绑定按下"));
-	//UGlobalFunc::GetSubsystem<UInventorySystem>()->OnDragDelegate.AddUObject(this,&UGameUI::OnItemDrop);
+	UGlobalFunc::GetSubsystem<UInventorySystem>()->OnDragDelegate.AddUObject(this,&UGameUI::OnItemDrop);
+	
 }
 
 void UGameUI::UnbindDelegates()
 {
 	Super::UnbindDelegates();
 	InventoryBtn->OnClicked.Clear();
+	StartBtn->OnClicked.Clear();
 	//UGlobalFunc::GetSubsystem<UInventorySystem>()->OnDragDelegate.RemoveAll(this);
 }
 
@@ -48,21 +52,31 @@ void UGameUI::ToggleInventoryUI()
 	UGlobalFunc::GetSubsystem<UUISystem>()->ToggleUI<UInventoryUI>();
 }
 
+void UGameUI::BattleStart()
+{
+	StartBtn->SetVisibility(ESlateVisibility::HitTestInvisible);
+}
+
 void UGameUI::OnItemDrop(const bool bIsDragging)
 {
-	//当检测到物品拖拽时，设置DropArea可见，避免影响
-	if (bIsDragging)
-	{
-		DropArea->SetVisibility(ESlateVisibility::Visible);
-	}
-	else
-	{
-		DropArea->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
-	}
+	// //当检测到物品拖拽时，设置DropArea可见，避免影响
+	// if (bIsDragging)
+	// {
+	// 	DropArea->SetVisibility(ESlateVisibility::Visible);
+	// }
+	// else
+	// {
+	// 	DropArea->SetVisibility(ESlateVisibility::SelfHitTestInvisible);
+	// }
+}
+
+void UGameUI::ShowBattleStartBtn(const bool bIsShow)
+{
+	StartBtn->SetVisibility(bIsShow ? ESlateVisibility::Visible : ESlateVisibility::Collapsed);
 }
 
 bool UGameUI::NativeOnDrop(const FGeometry& InGeometry, const FDragDropEvent& InDragDropEvent,
-	UDragDropOperation* InOperation)
+                           UDragDropOperation* InOperation)
 {
 	const auto DragDropOperation = Cast<UItemDragDropOperation>(InOperation);
 	if (IsValid(DragDropOperation))

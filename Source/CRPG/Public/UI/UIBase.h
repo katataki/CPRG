@@ -16,10 +16,7 @@ class CRPG_API UUIBase : public UUserWidget
 	
 protected:
 	
-	//正在显示
-	bool bIsShow;
-	
-	
+
 	//关闭到销毁的定时器的回调委托
 	FTimerDelegate CloseTimerDelegate;
 	//关闭到销毁的定时器的句柄

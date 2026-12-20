@@ -3,7 +3,10 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "CRPGPlayerController.h"
+#include "CRPGStateBase.h"
 #include "Kismet/BlueprintFunctionLibrary.h"
+#include "Kismet/GameplayStatics.h"
 #include "GlobalFunc.generated.h"
 
 /**
@@ -41,6 +44,69 @@ public:
 		return Subsystem;
 	}
 	
+	static ACRPGPlayerController* GetController()
+	{
+		//静态变量，仅第一次会初始化，之后会保留数据，作为缓存
+		static TWeakObjectPtr<ACRPGPlayerController> CachedController;
+		
+		if (CachedController.IsValid())
+		{
+			return CachedController.Get();
+		}
+		
+		if (!GEngine || !GEngine->GameViewport)
+			return nullptr;
+		
+		const auto World = GEngine->GameViewport->GetWorld();
+		if (World == nullptr)
+			return nullptr;
+		
+		ACRPGPlayerController* PlayerController = Cast<ACRPGPlayerController>(World->GetFirstPlayerController());	
+		CachedController = PlayerController;
+		return PlayerController;
+	}
+	//获取GameState
+	UFUNCTION(BlueprintCallable, Category = "GlobalFunc")
+	static ACRPGStateBase* GetGameState()
+	{
+		//静态变量，仅第一次会初始化，之后会保留数据，作为缓存
+		static TWeakObjectPtr<ACRPGStateBase> CachedGameState;
+		
+		if (CachedGameState.IsValid())
+		{
+			return CachedGameState.Get();
+		}
+		
+		if (!GEngine || !GEngine->GameViewport)
+			return nullptr;
+		
+		const auto World = GEngine->GameViewport->GetWorld();
+		if (World == nullptr)
+			return nullptr;
+		
+		ACRPGStateBase* GameState = Cast<ACRPGStateBase>(UGameplayStatics::GetGameState(World));	
+		CachedGameState = GameState;
+		return GameState;
+	}
+	//修改当前游戏子状态类型
+	UFUNCTION(BlueprintCallable, Category = "GlobalFunc")
+	static void SetGameStateType(const EGameStateType Type)
+	{
+		if (const auto GameState = GetGameState();IsValid(GameState))
+		{
+			GameState->SetGameStateType(Type);
+		}
+	}
+	//获取当前游戏子状态类型
+	UFUNCTION(BlueprintCallable, Category = "GlobalFunc")
+	static EGameStateType GetGameStateType()
+	{
+		if (const auto GameState = GetGameState();IsValid(GameState))
+		{
+			return GameState->GetCurGameStateType();
+		}
+		return EGameStateType::Normal;
+	}
 	
 	//获取缓存图标
 	static UTexture2D* GetCachedIcon(const FString& IconName)
@@ -72,4 +138,6 @@ public:
 		}
 		return CachedIcons[IconName];
 	}
+	
+
 };

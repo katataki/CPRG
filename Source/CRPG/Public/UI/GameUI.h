@@ -21,6 +21,8 @@ class CRPG_API UGameUI : public UUIBase
 	UPROPERTY(meta= (Bindwidget))
 	TObjectPtr<UButton> InventoryBtn;
 	UPROPERTY(meta= (Bindwidget))
+	TObjectPtr<UButton> StartBtn;
+	UPROPERTY(meta= (Bindwidget))
 	TObjectPtr<UDropArea> DropArea;
 protected:
 	virtual void NativeOnInitialized() override;
@@ -32,7 +34,13 @@ protected:
 	UFUNCTION()
 	void ToggleInventoryUI();
 	UFUNCTION()
+	void BattleStart();
+	
+	UFUNCTION()
 	void OnItemDrop(const bool bIsDragging);
+	
+public:
+	void ShowBattleStartBtn(const bool bIsShow);
 	
 protected:
 	virtual bool NativeOnDrop(const FGeometry& InGeometry, const FDragDropEvent& InDragDropEvent,

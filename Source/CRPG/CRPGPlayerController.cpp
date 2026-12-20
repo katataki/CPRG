@@ -19,6 +19,12 @@
 #include "UI/Inventory/InventoryUI.h"
 
 
+void ACRPGPlayerController::BeginPlay()
+{
+	Super::BeginPlay();
+	GameState = UGlobalFunc::GetGameState();
+}
+
 ACRPGPlayerController::ACRPGPlayerController()
 {
 	bIsTouch = false;
@@ -75,14 +81,33 @@ void ACRPGPlayerController::SetupInputComponent()
 
 void ACRPGPlayerController::OnInputStarted()
 {
+	//按下时，停止移动，重找目标点
 	StopMovement();
-
 	// Update the move destination to wherever the cursor is pointing at
 	UpdateCachedDestination();
+	UE_LOG(LogTemp, Warning, TEXT("鼠标按下"));
+	if (IsValid(GameState))
+	{
+		//调用子状态的点击事件
+		GameState->GetSubState()->MouseBeginClickAction();
+	}
+
 }
 
+//按住时持续触发，设置目标点
 void ACRPGPlayerController::OnSetDestinationTriggered()
 {
+	
+	if(!IsValid(GameState))
+	{
+		return ;
+	}
+	if (!GameState->GetSubState()->IsTriggeringDetect())
+	{
+		//检测需要持续是否需要检测鼠标按下状态
+		return ;
+	}
+	GameState->GetSubState()->MouseTriggeringAction();
 	// We flag that the input is being pressed
 	FollowTime += GetWorld()->GetDeltaSeconds();
 	
@@ -147,5 +172,36 @@ void ACRPGPlayerController::UpdateCachedDestination()
 	if (bHitSuccessful)
 	{
 		CachedDestination = Hit.Location;
+	}
+}
+
+//点按直接移动到目标点
+void ACRPGPlayerController::DoSimpleMove()
+{
+	
+	// If it was a short press
+	if (FollowTime <= ShortPressThreshold)
+	{
+		// We move there and spawn some particles
+		UAIBlueprintHelperLibrary::SimpleMoveToLocation(this, CachedDestination);
+		UNiagaraFunctionLibrary::SpawnSystemAtLocation(this, FXCursor, CachedDestination, FRotator::ZeroRotator, FVector(1.f, 1.f, 1.f), true, true, ENCPoolMethod::None, true);
+	}
+}
+
+//长按期间持续触发，更新目标位置并移动
+void ACRPGPlayerController::DoInputMove()
+{
+	// We flag that the input is being pressed
+	FollowTime += GetWorld()->GetDeltaSeconds();
+	
+	// Update the move destination to wherever the cursor is pointing at
+	UpdateCachedDestination();
+	
+	// Move towards mouse pointer or touch
+	APawn* ControlledPawn = GetPawn();
+	if (ControlledPawn != nullptr)
+	{
+		FVector WorldDirection = (CachedDestination - ControlledPawn->GetActorLocation()).GetSafeNormal();
+		ControlledPawn->AddMovementInput(WorldDirection, 1.0, false);
 	}
 }
